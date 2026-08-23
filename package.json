@@ -1,0 +1,13 @@
+{
+  "name": "forgeflow",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.19.0",
+  "scripts": {
+    "build": "pnpm --filter @forgeflow/api build",
+    "dev": "pnpm --filter @forgeflow/api dev",
+    "test": "pnpm --filter @forgeflow/api test",
+    "typecheck": "pnpm --filter @forgeflow/api typecheck",
+    "eval": "node scripts/run-evals.mjs"
+  }
+}

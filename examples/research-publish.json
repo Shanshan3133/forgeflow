@@ -1,0 +1,64 @@
+{
+  "name": "research-publish",
+  "version": "1.0.0",
+  "description": "Two research agents, a synthesis step, human approval, and final publication.",
+  "nodes": [
+    {
+      "id": "technical_research",
+      "type": "agent",
+      "name": "Technical researcher",
+      "dependsOn": [],
+      "config": {
+        "model": "gpt-5",
+        "promptVersion": "researcher-v1",
+        "instructions": "Act as a technical researcher. Identify concrete evidence, uncertainties, and sources."
+      },
+      "retry": { "maxAttempts": 3, "initialDelayMs": 500, "backoffMultiplier": 2 }
+    },
+    {
+      "id": "risk_research",
+      "type": "agent",
+      "name": "Risk researcher",
+      "dependsOn": [],
+      "config": {
+        "model": "gpt-5",
+        "promptVersion": "risk-v1",
+        "instructions": "Act as a skeptical reviewer. Find risks, missing evidence, and counterarguments."
+      },
+      "retry": { "maxAttempts": 3, "initialDelayMs": 500, "backoffMultiplier": 2 }
+    },
+    {
+      "id": "synthesize",
+      "type": "agent",
+      "name": "Synthesize findings",
+      "dependsOn": ["technical_research", "risk_research"],
+      "config": {
+        "model": "gpt-5",
+        "promptVersion": "synthesizer-v1",
+        "instructions": "Merge the research into a concise report. Preserve disagreements and confidence levels."
+      },
+      "retry": { "maxAttempts": 2, "initialDelayMs": 500, "backoffMultiplier": 2 }
+    },
+    {
+      "id": "editorial_approval",
+      "type": "approval",
+      "name": "Editorial approval",
+      "dependsOn": ["synthesize"],
+      "config": { "instructions": "Confirm factual quality before publication." },
+      "retry": { "maxAttempts": 1, "initialDelayMs": 0, "backoffMultiplier": 1 }
+    },
+    {
+      "id": "publish",
+      "type": "agent",
+      "name": "Prepare publication",
+      "dependsOn": ["editorial_approval"],
+      "config": {
+        "model": "gpt-5",
+        "promptVersion": "publisher-v1",
+        "instructions": "Turn the approved report into publication-ready Markdown."
+      },
+      "retry": { "maxAttempts": 2, "initialDelayMs": 500, "backoffMultiplier": 2 }
+    }
+  ]
+}
+

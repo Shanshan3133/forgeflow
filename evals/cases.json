@@ -1,0 +1,13 @@
+[
+  {
+    "name": "report mentions uncertainty",
+    "workflow": "research-publish",
+    "input": { "topic": "Durable execution for AI agents" },
+    "assertions": [
+      { "type": "run_status", "value": "waiting_approval" },
+      { "type": "node_completed", "value": "synthesize" },
+      { "type": "max_total_tokens", "value": 12000 }
+    ]
+  }
+]
+
