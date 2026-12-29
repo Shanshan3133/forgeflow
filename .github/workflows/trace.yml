@@ -1,0 +1,11 @@
+name: Trace delivery
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: bash telemetry/check.sh

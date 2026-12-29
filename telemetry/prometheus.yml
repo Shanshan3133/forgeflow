@@ -1,0 +1,7 @@
+global: {scrape_interval: 5s}
+scrape_configs:
+  - job_name: trace
+    dns_sd_configs:
+      - names: [exporter]
+        type: A
+        port: 9100

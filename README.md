@@ -143,3 +143,7 @@ Interactive worker documentation is available at `http://localhost:8090/docs` wh
 ## Why this repository is interesting
 
 The hard part of agent software is not producing one model response. It is making long-running, side-effecting work observable, recoverable, testable, and safe. ForgeFlow keeps those concerns in explicit interfaces so each can evolve independently.
+
+## Experiments
+
+[Distributed trace export and recovery](telemetry/README.md)
