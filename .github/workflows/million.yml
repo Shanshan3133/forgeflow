@@ -1,0 +1,55 @@
+name: Million trace archive
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/million]
+permissions: {contents: read}
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 125
+    env:
+      COMPOSE_FILE: docker-compose.yml:compose.telemetry.yml
+      COMPOSE_PROJECT_NAME: million
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive one million synthetic events with two exporters
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          docker compose up -d --build --wait --scale exporter=2 postgres redis publisher exporter
+          sql() { docker compose exec -T postgres psql -U forgeflow -v ON_ERROR_STOP=1 -Atc "$1"; }
+          for i in {1..60}; do
+            if [[ $(sql "select to_regclass('trace_archive')") == trace_archive ]]; then break; fi
+            sleep 1
+          done
+          test "$(sql 'select count(*) from trace_events')" = 0
+          start=$(date +%s)
+          sql "INSERT INTO workflow_runs VALUES ('00000000-0000-0000-0000-000000000001','bench','1','pending','{}','{}',now(),now());
+          INSERT INTO trace_events(run_id,event,occurred_at)
+          SELECT '00000000-0000-0000-0000-000000000001','bench-'||i,now() FROM generate_series(1,1000000) i;"
+          echo seconds,archived,stream_length > progress.csv
+          while (( $(date +%s) - start < 6900 )); do
+            n=$(sql 'select count(*) from trace_archive')
+            q=$(docker compose exec -T redis redis-cli XLEN forgeflow:trace:v1)
+            elapsed=$(( $(date +%s) - start ))
+            echo "$elapsed,$n,$q" | tee -a progress.csv
+            if [[ "$n,$q" == 1000000,0 ]]; then
+              test "$(sql "select count(*) from trace_events t join trace_dispatch d using(id) join trace_archive a using(id) where d.completed and a.payload->>'event'=t.event and a.payload->>'run'=t.run_id::text and a.payload->>'id'=t.id::text")" = 1000000
+              test "$(docker compose ps --status running -q exporter | wc -l)" = 2
+              awk -v t="$elapsed" 'BEGIN{printf "1,000,000 verified archives in %d s (%.1f events/s including seed and polling)\n",t,1000000/t}' | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - if: always()
+        run: docker compose logs --tail 150 > services.log 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archive-evidence
+          path: |
+            progress.csv
+            services.log
